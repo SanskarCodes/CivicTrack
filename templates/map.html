@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}City map · CivicTrack{% endblock %}{% block heading %}City complaint map{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><span class="eyebrow">GEOGRAPHIC OVERVIEW</span><h2>Issues across the city.</h2><p>Map pins are shown only for complaints with coordinates supplied by citizens.</p></div><span class="tag">{{ complaints|length }} MAPPED / {{ total }} TOTAL</span></div>
+<div class="panel map-panel"><div id="complaintMap"></div><div class="map-legend"><span>● Complaint location</span><span>Map data: OpenStreetMap</span></div></div>
+{% if not complaints %}<div class="panel empty-notifications"><h3>No geolocated complaints yet</h3><p>Citizens can add latitude and longitude when submitting a complaint. The map will populate as coordinates are supplied.</p></div>{% endif %}
+<script>
+const civicMapItems={{ complaints|map(attribute='id')|list|tojson }};
+const mapRows={{ complaints|tojson }};
+</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+ const rows=mapRows.filter(x=>x.latitude!==null && x.longitude!==null);
+ const center=rows.length?[rows[0].latitude,rows[0].longitude]:[30.3398,76.3869];
+ const map=L.map('complaintMap').setView(center,rows.length?12:11);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
+ rows.forEach(c=>L.marker([c.latitude,c.longitude]).addTo(map).bindPopup(
+ `<strong>CT-${String(c.id).padStart(4,'0')} · ${String(c.title).replace(/[&<>"']/g,'')}</strong><br>${String(c.status)} · ${String(c.priority)}<br><a href="/complaint/${c.id}">Open complaint</a>`));
+ if(rows.length>1){map.fitBounds(rows.map(c=>[c.latitude,c.longitude]),{padding:[35,35]});}
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}User management · CivicTrack{% endblock %}{% block heading %}User management{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><span class="eyebrow">ACCESS & TEAM DIRECTORY</span><h2>Manage municipal users.</h2><p>Create officer accounts and control access to the workspace.</p></div></div>
+<div class="panel form-panel"><h3>Add an officer</h3><form method="POST"><input type="hidden" name="action" value="create">
+<div class="form-row"><div><label>Full name</label><input name="name" required></div><div><label>Email address</label><input name="email" type="email" required></div></div>
+<div class="form-row"><div><label>Department</label><select name="department" required>{% for d in ['Roads','Sanitation','Water Supply','Electrical','Drainage','Other'] %}<option>{{ d }}</option>{% endfor %}</select></div><div><label>Temporary password (8+ characters)</label><input name="password" type="password" minlength="8" required></div></div>
+<button class="btn btn-primary">Create officer account</button></form></div>
+<div class="panel table-panel"><div class="panel-head"><div><h3>Workspace users</h3><p>Deactivated accounts cannot sign in. Existing complaint history is retained.</p></div></div>
+<div class="table-scroll"><table><thead><tr><th>NAME</th><th>EMAIL</th><th>ROLE</th><th>DEPARTMENT</th><th>ACCESS</th><th>ACTION</th></tr></thead><tbody>
+{% for u in users %}<tr><td><b>{{ u.name }}</b></td><td>{{ u.email }}</td><td>{{ u.role }}</td><td>{{ u.department or '—' }}</td><td><span class="status {{ 'resolved' if u.is_active else 'reopened' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td><td>{% if u.role!='Admin' %}<form method="POST"><input type="hidden" name="action" value="toggle"><input type="hidden" name="user_id" value="{{ u.id }}"><input type="hidden" name="active" value="{{ 0 if u.is_active else 1 }}"><button class="text-button">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button></form>{% else %}Protected{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>{% endblock %}

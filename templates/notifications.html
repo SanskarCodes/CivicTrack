@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Notifications · CivicTrack{% endblock %}{% block heading %}Notifications{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><span class="section-kicker">UPDATES THAT MATTER</span><h2>Your notifications.</h2><p>Stay informed when complaints are assigned, updated or reopened.</p></div><form method="POST" action="{{ url_for('notification_read_all') }}"><button class="btn btn-primary">Mark all as read</button></form></div>
+<div class="panel notification-list">
+{% for n in notifications %}<div class="notification-item {% if not n.is_read %}unread{% endif %}">
+<div class="notification-mark">{% if not n.is_read %}●{% else %}○{% endif %}</div><div class="notification-copy"><b>{{ n.title }}</b><p>{{ n.message }}</p><small>{{ n.created_at }}{% if n.complaint_id %} · CT-{{ "%04d"|format(n.complaint_id) }}{% endif %}</small></div>
+<div class="notification-actions">{% if n.complaint_id %}<a class="table-link" href="{{ url_for('complaint_detail',complaint_id=n.complaint_id) }}">Open →</a>{% endif %}{% if not n.is_read %}<form method="POST" action="{{ url_for('notification_read',notification_id=n.id) }}"><button class="text-button">Mark read</button></form>{% endif %}</div></div>
+{% else %}<div class="empty-notifications"><span>✓</span><h3>You're all caught up.</h3><p>New complaint updates will appear here.</p></div>{% endfor %}
+</div>{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Operations · CivicTrack{% endblock %}{% block heading %}Operations & accountability{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><span class="section-kicker">MUNICIPAL TEAM OVERSIGHT</span><h2>People, performance, accountability.</h2><p>Review officer workloads and the latest actions recorded across CivicTrack.</p></div><a class="btn btn-primary" href="{{ url_for('export_complaints') }}">Export complaints ↓</a></div>
+<div class="charts-heading"><div><span class="eyebrow">TEAM CAPACITY</span><h2>Officer performance</h2><p>Assigned workload, completed cases, overdue cases and citizen ratings.</p></div></div>
+<div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>OFFICER</th><th>DEPARTMENT</th><th>ASSIGNED</th><th>RESOLVED</th><th>OVERDUE</th><th>AVG. RATING</th><th>COMPLETION</th></tr></thead><tbody>
+{% for o in officers %}<tr><td><b>{{ o.name }}</b></td><td>{{ o.department }}</td><td>{{ o.assigned or 0 }}</td><td>{{ o.resolved or 0 }}</td><td>{% if o.overdue %}<span class="overdue-text">{{ o.overdue }}</span>{% else %}0{% endif %}</td><td>{{ o.avg_rating if o.avg_rating else '—' }}{% if o.avg_rating %} / 5{% endif %}</td><td><div class="progress-track"><span style="width:{{ ((o.resolved or 0)/(o.assigned or 1)*100)|round }}%"></span></div>{{ ((o.resolved or 0)/(o.assigned or 1)*100)|round }}%</td></tr>{% else %}<tr><td colspan="7" class="empty-cell">No officers found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="charts-heading"><div><span class="eyebrow">SYSTEM HISTORY</span><h2>Recent activity log</h2><p>Trace important actions performed by users.</p></div><span class="tag">LATEST 100 EVENTS</span></div>
+<div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>TIME</th><th>USER</th><th>ACTION</th><th>DETAILS</th></tr></thead><tbody>
+{% for a in audit_logs %}<tr><td>{{ a.created_at }}</td><td><b>{{ a.name or 'System' }}</b></td><td>{{ a.action }}</td><td>{{ a.details }}</td></tr>{% else %}<tr><td colspan="4" class="empty-cell">No activity recorded yet.</td></tr>{% endfor %}
+</tbody></table></div></div>{% endblock %}

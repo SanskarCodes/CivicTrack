@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block title %}Sign in · CivicTrack{% endblock %}
+{% block public_content %}
+<div class="auth-shell">
+  <section class="auth-story">
+    <div class="auth-topline">
+      <a class="auth-brand" href="{{ url_for('login') }}"><span class="brand-symbol">c.</span><span>CivicTrack</span></a>
+      <span class="auth-edition">CITY SERVICES PLATFORM <i></i> EST. 2026</span>
+    </div>
+    <div class="story-content">
+      <div class="story-kicker"><span class="kicker-line"></span> THE CITY, IN BETTER HANDS</div>
+      <h1>Small fixes.<br><em>Better</em> everyday life.</h1>
+      <p class="story-lede">A clearer connection between the people who report local issues and the teams who get them resolved.</p>
+      <div class="story-visual" aria-hidden="true">
+        <div class="city-grid"></div><div class="city-route route-a"></div><div class="city-route route-b"></div>
+        <div class="city-pin pin-a"><span></span></div><div class="city-pin pin-b"><span></span></div><div class="city-pin pin-c"><span></span></div>
+        <div class="map-label label-a">WARD 04 <b>Street lighting</b></div><div class="map-label label-b">WARD 12 <b>Road repair</b></div>
+        <div class="map-caption">A CITY THAT LISTENS, RESPONDS AND IMPROVES.</div>
+      </div>
+      <div class="story-proof"><div><b>01</b><span>Report an issue</span></div><div><b>02</b><span>Follow its progress</span></div><div><b>03</b><span>See the outcome</span></div></div>
+    </div>
+    <div class="auth-footer"><span>BUILT AROUND THE NEEDS OF RESIDENTS</span><span>01 — 03</span></div>
+  </section>
+  <section class="auth-panel"><div class="auth-panel-inner">
+    <div class="panel-overline"><span>RESIDENT & STAFF ACCESS</span><span class="secure-dot"><i></i> SECURE PORTAL</span></div>
+    <div class="auth-heading"><span class="auth-mini-mark">c.</span><h2>Welcome back.</h2><p>Sign in to your CivicTrack workspace.</p></div>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+    <form method="POST" class="auth-form">
+      <label for="email">Email address</label><input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="username" required>
+      <label for="password">Password</label><input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+      <button class="auth-submit" type="submit">Continue to CivicTrack <span>↗</span></button>
+    </form>
+    <div class="demo-box"><div class="demo-title"><b>DEMO SIGN-IN DETAILS</b><span>FOR EVALUATION</span></div>
+      <div class="demo-account"><span class="demo-role admin-role">A</span><span><b>Administrator</b><small>admin@civictrack.in</small></span><code>admin123</code></div>
+      <div class="demo-account"><span class="demo-role citizen-role">C</span><span><b>Citizen</b><small>citizen@civictrack.in</small></span><code>citizen123</code></div>
+      <div class="demo-account"><span class="demo-role officer-role">O</span><span><b>Officer</b><small>rohit@civictrack.in</small></span><code>officer123</code></div>
+    </div>
+    <div class="auth-legal">CivicTrack demonstration environment. Use the supplied accounts for your project walkthrough.</div>
+  </div></section>
+</div>
+{% endblock %}

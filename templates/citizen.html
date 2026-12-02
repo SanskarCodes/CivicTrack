@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}My dashboard · CivicTrack{% endblock %}{% block heading %}My civic dashboard{% endblock %}
+{% set total=complaints|length %}{% set resolved=complaints|selectattr('status','equalto','Resolved')|list|length %}{% set open_count=total-resolved %}{% set overdue=complaints|selectattr('days_overdue','gt',0)|list|length %}
+{% block content %}
+<div class="welcome-row"><div><h2>Hello, {{ current_user.split()[0] }} <span>✦</span></h2><p>Your personal space to track every civic issue you have reported.</p></div><a class="btn btn-primary" href="{{ url_for('new_complaint') }}">＋ Report an issue</a></div>
+<div class="personal-banner"><div class="banner-icon">⌂</div><div><b>Your neighbourhood. Your voice.</b><p>Track your complaints, follow municipal action and stay informed at every step.</p></div><div class="banner-stat"><b>{{ total }}</b><small>YOUR REPORTS</small></div></div>
+<div class="metric-grid four">
+<div class="metric-card"><div class="metric-top"><span>My complaints</span><i class="metric-icon blue">▤</i></div><strong>{{ total }}</strong><small>All reports submitted by you</small></div>
+<div class="metric-card"><div class="metric-top"><span>Resolved</span><i class="metric-icon green">✓</i></div><strong>{{ resolved }}</strong><small>Successfully addressed</small></div>
+<div class="metric-card"><div class="metric-top"><span>In progress / pending</span><i class="metric-icon amber">◷</i></div><strong>{{ open_count }}</strong><small>Still being handled</small></div>
+<div class="metric-card"><div class="metric-top"><span>Overdue</span><i class="metric-icon red">!</i></div><strong>{{ overdue }}</strong><small>Past expected resolution</small></div>
+</div>
+<div class="charts-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Your complaint insights</h2><p>A quick visual summary of the reports you have submitted.</p></div></div>
+<div class="chart-grid personal-charts">
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>My complaint status</h3><p>Where each of your requests currently stands</p></div></div><div class="chart-wrap donut-wrap"><canvas id="statusChart"></canvas></div></div>
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>My complaint activity</h3><p>Reports submitted in the last 14 days</p></div></div><div class="chart-wrap trend-wrap"><canvas id="trendChart"></canvas></div></div>
+</div>
+<div class="panel filter-panel"><form method="GET" action="{{ url_for('dashboard') }}" class="filter-form">
+<div><label>Search my complaints</label><input name="q" value="{{ request.args.get('q','') }}" placeholder="Reference, title, locality or ward"></div>
+<div><label>Status</label><select name="status"><option value="">All statuses</option>{% for x in ['Pending','Assigned','In Progress','Resolved','Reopened'] %}<option {% if request.args.get('status')==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+<div><label>Priority</label><select name="priority"><option value="">All priorities</option>{% for x in ['Critical','High','Medium','Low'] %}<option {% if request.args.get('priority')==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+<button class="btn btn-primary">Filter</button><a class="filter-clear" href="{{ url_for('dashboard') }}">Clear</a></form></div>
+<div class="panel table-panel" id="my-complaints"><div class="panel-head"><div><h3>Your complaint history</h3><p>Only complaints submitted from your account are shown here.</p></div><span class="tag">PRIVATE VIEW</span></div>
+<div class="table-scroll"><table><thead><tr><th>REFERENCE</th><th>COMPLAINT</th><th>STATUS</th><th>PRIORITY</th><th>DEPARTMENT</th><th>DUE DATE</th><th></th></tr></thead><tbody>
+{% for c in complaints %}<tr><td class="ref">CT-{{ "%04d"|format(c.id) }}</td><td><b>{{ c.title }}</b><small>{{ c.location }} · {{ c.ward }}</small></td><td><span class="status {{ c.status|lower|replace(' ','-') }}">{{ c.status }}</span></td><td><span class="priority {{ c.priority|lower }}">{{ c.priority }}</span></td><td>{{ c.department }}</td><td>{% if c.days_overdue %}<span class="overdue-text">{{ c.days_overdue }} days late</span>{% else %}{{ c.due_date }}{% endif %}</td><td><a class="table-link" href="{{ url_for('complaint_detail',complaint_id=c.id) }}">Track →</a></td></tr>
+{% else %}<tr><td colspan="7" class="empty-cell">No complaints yet. Use “Report an issue” to submit your first complaint.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if complaints %}<div class="panel"><div class="panel-head"><div><h3>Need help with a resolved complaint?</h3><p>Open a complaint to view its timeline, submit feedback or request reopening.</p></div></div><div class="quick-links">{% for c in complaints[:4] %}<a href="{{ url_for('complaint_detail',complaint_id=c.id) }}"><span class="quick-ref">CT-{{ "%04d"|format(c.id) }}</span><b>{{ c.title }}</b><span class="status {{ c.status|lower|replace(' ','-') }}">{{ c.status }}</span><span>→</span></a>{% endfor %}</div></div>{% endif %}
+<script>
+window.civicData = {
+ status: {{ chart_data.status|tojson }},
+ statusCounts: {{ chart_data.status_counts|tojson }},
+ trendLabels: {{ chart_data.trend_labels|tojson }},
+ trendCounts: {{ chart_data.trend_counts|tojson }},
+ categories: {{ chart_data.categories|tojson }},
+ categoryCounts: {{ chart_data.category_counts|tojson }}
+};
+</script>
+{% endblock %}

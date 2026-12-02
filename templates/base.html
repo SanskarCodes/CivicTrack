@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}CivicTrack{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head><body>
+{% if current_user %}<div class="app-shell">
+<aside class="sidebar">
+<a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-symbol">c.</span><span><b>CivicTrack</b><small>CITY SERVICES</small></span></a>
+<div class="side-user"><div class="avatar">{{ current_user[0]|upper }}</div><div><b>{{ current_user }}</b><small>{{ current_role }}{% if session.get('department') %} · {{ session.get('department') }}{% endif %}</small></div><span class="user-menu-dot">···</span></div>
+<div class="nav-label">YOUR WORKSPACE</div>
+<a class="nav-link" href="{{ url_for('notification_center') }}"><span class="nav-icon">♧</span> Notifications {% if unread_notifications %}<span class="nav-count">{{ unread_notifications }}</span>{% endif %}</a><a class="nav-link active" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span> Overview</a>
+{% if current_role in ['Citizen','Admin'] %}<a class="nav-link" href="{{ url_for('new_complaint') }}"><span class="nav-icon">＋</span> Report an issue</a>{% endif %}
+{% if current_role == 'Admin' %}<a class="nav-link" href="{{ url_for('dashboard') }}#complaint-table"><span class="nav-icon">▤</span> Complaint register</a><a class="nav-link" href="{{ url_for('dashboard') }}#analytics"><span class="nav-icon">◷</span> City insights</a>
+      <a class="nav-link" href="{{ url_for('admin_operations') }}"><span class="nav-icon">▥</span> Operations & audit</a>
+      <a class="nav-link" href="{{ url_for('admin_users') }}"><span class="nav-icon">♙</span> User management</a>
+      <a class="nav-link" href="{{ url_for('complaint_map') }}"><span class="nav-icon">⌖</span> City complaint map</a>
+{% elif current_role == 'Officer' %}<a class="nav-link" href="{{ url_for('dashboard') }}#work-queue"><span class="nav-icon">✓</span> My assignments</a>
+{% else %}<a class="nav-link" href="{{ url_for('dashboard') }}#my-complaints"><span class="nav-icon">▤</span> My reports</a>{% endif %}
+<div class="sidebar-bottom"><div class="help-note"><span>?</span><div><b>Need assistance?</b><small>Contact your city helpdesk</small></div></div>
+<div class="system-pill"><i></i> All systems operational</div><a class="logout" href="{{ url_for('logout') }}">Sign out <span>↗</span></a><small class="sidebar-version">CIVICTRACK · VERSION 5.0</small></div>
+</aside>
+<main class="main-area"><header class="topbar"><div><span class="breadcrumb">CITY SERVICES <span>/</span> {{ current_role|upper }}</span><div class="top-title">{% block heading %}Workspace{% endblock %}</div></div>
+<div class="top-right"><span class="today-label">TODAY</span><span class="top-date">{{ today if today else '' }}</span><span class="top-avatar">{{ current_user[0]|upper }}</span></div></header>
+<section class="content">{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}<button onclick="this.parentElement.remove()">×</button></div>{% endfor %}{% endif %}{% endwith %}{% block content %}{% endblock %}</section>
+<footer><span>CIVICTRACK</span><i></i> A MORE RESPONSIVE CITY <span class="footer-right">DEMONSTRATION PLATFORM · 2026</span></footer></main></div>
+{% else %}{% block public_content %}{% endblock %}{% endif %}
+<script src="{{ url_for('static',filename='app.js') }}"></script></body></html>

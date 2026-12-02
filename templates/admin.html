@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block title %}Command Centre · CivicTrack{% endblock %}{% block heading %}Municipal command centre{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><h2>Good day, {{ current_user.split()[0] }} <span>✦</span></h2><p>Here is your city's service delivery snapshot.</p></div><a class="btn btn-primary" href="{{ url_for('new_complaint') }}">＋ New complaint</a></div>
+{% set total=complaints|length %}
+{% set resolved=complaints|selectattr('status','equalto','Resolved')|list|length %}
+{% set pending=complaints|selectattr('status','equalto','Pending')|list|length + complaints|selectattr('status','equalto','Reopened')|list|length %}
+{% set progress=complaints|selectattr('status','equalto','In Progress')|list|length + complaints|selectattr('status','equalto','Assigned')|list|length %}
+{% set overdue=complaints|selectattr('days_overdue','gt',0)|list|length %}
+<div class="metric-grid">
+  <div class="metric-card"><div class="metric-top"><span>Total complaints</span><i class="metric-icon blue">▤</i></div><strong>{{ total }}</strong><small>All registered requests</small></div>
+  <div class="metric-card"><div class="metric-top"><span>Resolved</span><i class="metric-icon green">✓</i></div><strong>{{ resolved }}</strong><small>{{ ((resolved/total)*100)|round(1) if total else 0 }}% resolution rate</small></div>
+  <div class="metric-card"><div class="metric-top"><span>Awaiting action</span><i class="metric-icon amber">◷</i></div><strong>{{ pending }}</strong><small>Pending or reopened</small></div>
+  <div class="metric-card"><div class="metric-top"><span>In progress</span><i class="metric-icon violet">↗</i></div><strong>{{ progress }}</strong><small>Assigned to departments</small></div>
+  <div class="metric-card"><div class="metric-top"><span>Overdue</span><i class="metric-icon red">!</i></div><strong>{{ overdue }}</strong><small>Past target resolution date</small></div>
+</div>
+<div class="charts-heading" id="analytics"><div><span class="eyebrow">PERFORMANCE INTELLIGENCE</span><h2>City service analytics</h2><p>Understand demand, workload and service delivery at a glance.</p></div><span class="tag">LIVE DATA · 14 DAY VIEW</span></div>
+<div class="chart-grid admin-primary">
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>Complaint activity</h3><p>New complaints registered over the last 14 days</p></div><span class="chart-symbol">↗</span></div><div class="chart-wrap trend-wrap"><canvas id="trendChart"></canvas></div></div>
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>Complaint status</h3><p>Current distribution across all requests</p></div><span class="tag">STATUS MIX</span></div><div class="chart-wrap donut-wrap"><canvas id="statusChart"></canvas></div></div>
+</div>
+<div class="chart-grid admin-secondary">
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>Department workload</h3><p>Requests currently registered under each department</p></div></div><div class="chart-wrap bar-wrap"><canvas id="departmentChart"></canvas></div></div>
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>Priority distribution</h3><p>Identify high-impact issues that need attention</p></div></div><div class="chart-wrap bar-wrap"><canvas id="priorityChart"></canvas></div></div>
+</div>
+<div class="panel filter-panel"><form method="GET" action="{{ url_for('dashboard') }}" class="filter-form">
+<div><label>Search complaints</label><input name="q" value="{{ request.args.get('q','') }}" placeholder="Reference, title, locality, ward or officer"></div>
+<div><label>Status</label><select name="status"><option value="">All statuses</option>{% for x in ['Pending','Assigned','In Progress','Resolved','Reopened'] %}<option {% if request.args.get('status')==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+<div><label>Priority</label><select name="priority"><option value="">All priorities</option>{% for x in ['Critical','High','Medium','Low'] %}<option {% if request.args.get('priority')==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+<button class="btn btn-primary">Apply filters</button><a class="filter-clear" href="{{ url_for('dashboard') }}">Clear</a></form></div>
+<div class="panel table-panel" id="complaint-table"><div class="panel-head"><div><h3>Recent complaints</h3><p>Latest citizen reports across all departments</p></div><span class="tag">{{ complaints|length }} MATCHING RECORDS</span> <a class="table-link" href="{{ url_for('export_complaints') }}">Export CSV ↓</a></div>
+<div class="table-scroll"><table><thead><tr><th>REFERENCE</th><th>COMPLAINT</th><th>DEPARTMENT</th><th>PRIORITY</th><th>STATUS</th><th>DUE DATE</th><th></th></tr></thead><tbody>
+{% for c in complaints[:10] %}<tr><td class="ref">CT-{{ "%04d"|format(c.id) }}</td><td><b>{{ c.title }}</b><small>{{ c.location }} · {{ c.ward }}</small></td><td>{{ c.department }}</td><td><span class="priority {{ c.priority|lower }}">{{ c.priority }}</span></td><td><span class="status {{ c.status|lower|replace(' ','-') }}">{{ c.status }}</span></td><td>{{ c.due_date }}</td><td><a class="table-link" href="{{ url_for('complaint_detail',complaint_id=c.id) }}">View →</a></td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="panel assign-panel"><div class="panel-head"><div><h3>Quick assignment</h3><p>Route an unassigned request to a municipal officer.</p></div></div>
+<form class="inline-form" id="assignForm"><select id="assignComplaint" required><option value="">Select complaint</option>{% for c in complaints if not c.officer_id or c.status in ['Pending','Reopened'] %}<option value="{{ c.id }}">CT-{{ "%04d"|format(c.id) }} · {{ c.title }}</option>{% endfor %}</select><select id="assignOfficer" required><option value="">Select officer</option>{% for o in officers %}<option value="{{ o.id }}">{{ o.name }} — {{ o.department }}</option>{% endfor %}</select><button class="btn btn-primary">Assign complaint</button></form>
+</div>
+<script>
+window.civicData = {
+ status: {{ chart_data.status|tojson }},
+ statusCounts: {{ chart_data.status_counts|tojson }},
+ trendLabels: {{ chart_data.trend_labels|tojson }},
+ trendCounts: {{ chart_data.trend_counts|tojson }},
+ departments: {{ chart_data.departments|tojson }},
+ departmentCounts: {{ chart_data.department_counts|tojson }},
+ priorities: {{ chart_data.priorities|tojson }},
+ priorityCounts: {{ chart_data.priority_counts|tojson }},
+ categories: {{ chart_data.categories|tojson }},
+ categoryCounts: {{ chart_data.category_counts|tojson }}
+};
+</script>
+{% endblock %}

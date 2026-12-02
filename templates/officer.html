@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Officer workspace · CivicTrack{% endblock %}{% block heading %}Officer workspace{% endblock %}
+{% set total=complaints|length %}{% set resolved=complaints|selectattr('status','equalto','Resolved')|list|length %}{% set active=complaints|selectattr('status','equalto','In Progress')|list|length %}{% set overdue=complaints|selectattr('days_overdue','gt',0)|list|length %}
+{% block content %}
+<div class="welcome-row"><div><h2>Welcome, {{ current_user.split()[0] }}</h2><p>Your assigned service requests and operational priorities.</p></div><span class="tag large-tag">{{ session.get('department') }} DEPARTMENT</span></div>
+<div class="metric-grid four"><div class="metric-card"><div class="metric-top"><span>Assigned to me</span><i class="metric-icon blue">▤</i></div><strong>{{ total }}</strong><small>Total allocated cases</small></div><div class="metric-card"><div class="metric-top"><span>In progress</span><i class="metric-icon violet">↗</i></div><strong>{{ active }}</strong><small>Currently being handled</small></div><div class="metric-card"><div class="metric-top"><span>Resolved</span><i class="metric-icon green">✓</i></div><strong>{{ resolved }}</strong><small>Completed cases</small></div><div class="metric-card"><div class="metric-top"><span>Overdue</span><i class="metric-icon red">!</i></div><strong>{{ overdue }}</strong><small>Require follow-up</small></div></div>
+<div class="charts-heading"><div><span class="eyebrow">TEAM PERFORMANCE</span><h2>My workload analytics</h2><p>Monitor your assigned requests and operational activity.</p></div></div>
+<div class="chart-grid officer-charts">
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>Work status</h3><p>Distribution of your assigned cases</p></div></div><div class="chart-wrap donut-wrap"><canvas id="statusChart"></canvas></div></div>
+  <div class="panel chart-panel chart-large"><div class="panel-head"><div><h3>Priority queue</h3><p>Urgency of your assigned work</p></div></div><div class="chart-wrap bar-wrap"><canvas id="priorityChart"></canvas></div></div>
+</div>
+<div class="panel chart-panel chart-large full-chart"><div class="panel-head"><div><h3>Assigned complaint activity</h3><p>Requests received over the last 14 days</p></div></div><div class="chart-wrap trend-wrap"><canvas id="trendChart"></canvas></div></div>
+<div class="panel filter-panel"><form method="GET" action="{{ url_for('dashboard') }}" class="filter-form">
+<div><label>Search my complaints</label><input name="q" value="{{ request.args.get('q','') }}" placeholder="Reference, title, locality or ward"></div>
+<div><label>Status</label><select name="status"><option value="">All statuses</option>{% for x in ['Pending','Assigned','In Progress','Resolved','Reopened'] %}<option {% if request.args.get('status')==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+<div><label>Priority</label><select name="priority"><option value="">All priorities</option>{% for x in ['Critical','High','Medium','Low'] %}<option {% if request.args.get('priority')==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+<button class="btn btn-primary">Filter</button><a class="filter-clear" href="{{ url_for('dashboard') }}">Clear</a></form></div>
+<div class="panel table-panel" id="work-queue"><div class="panel-head"><div><h3>My assigned work queue</h3><p>Update progress so citizens and administrators can follow your work.</p></div></div><div class="table-scroll"><table><thead><tr><th>REFERENCE</th><th>COMPLAINT</th><th>WARD</th><th>PRIORITY</th><th>STATUS</th><th>DUE DATE</th><th></th></tr></thead><tbody>
+{% for c in complaints %}<tr><td class="ref">CT-{{ "%04d"|format(c.id) }}</td><td><b>{{ c.title }}</b><small>{{ c.location }}</small></td><td>{{ c.ward }}</td><td><span class="priority {{ c.priority|lower }}">{{ c.priority }}</span></td><td><span class="status {{ c.status|lower|replace(' ','-') }}">{{ c.status }}</span></td><td>{% if c.days_overdue %}<span class="overdue-text">{{ c.days_overdue }} days late</span>{% else %}{{ c.due_date }}{% endif %}</td><td><a class="table-link" href="{{ url_for('complaint_detail',complaint_id=c.id) }}">Update →</a></td></tr>
+{% else %}<tr><td colspan="7" class="empty-cell">No complaints have been assigned to you.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<script>
+window.civicData = {
+ status: {{ chart_data.status|tojson }},
+ statusCounts: {{ chart_data.status_counts|tojson }},
+ trendLabels: {{ chart_data.trend_labels|tojson }},
+ trendCounts: {{ chart_data.trend_counts|tojson }},
+ priorities: {{ chart_data.priorities|tojson }},
+ priorityCounts: {{ chart_data.priority_counts|tojson }}
+};
+</script>
+{% endblock %}
